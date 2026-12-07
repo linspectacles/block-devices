@@ -16,7 +16,7 @@ import subprocess
 
 APPLET_ID = "linspectacles-block-devices"
 APPLET_NAME = "Block Devices"
-APPLET_VERSION = "0.0.20"
+APPLET_VERSION = "0.2.2"
 APPLET_AUTHOR = "brunonlinespace"
 APPLET_EDITOR = "brunonlinespace"
 APPLET_PUBLISHER = "brunonlinespace"
@@ -365,39 +365,6 @@ class LayoutBarWidget(QWidget):
         painter.drawText(18, self.height() - 6, "Uncovered ranges mean: no partition object in the current inventory.")
 
 
-class LayoutDialog(QDialog):
-    def __init__(self, owner, parent_record, partitions, selected_name=None):
-        super().__init__(owner)
-        self.owner = owner
-        self.setWindowTitle(f"Layout — {parent_record.get('name', '')}")
-        self.resize(980, 560)
-        root = QVBoxLayout(self)
-        header = QLabel(
-            f"<b>{parent_record.get('name','')}</b> &nbsp;·&nbsp; {parent_record.get('major_minor','')} &nbsp;·&nbsp; "
-            f"{format_bytes(parent_record.get('size_bytes'))} &nbsp;·&nbsp; {format_count(parent_record.get('size_sectors'))} sectors"
-        )
-        root.addWidget(header)
-        note = QLabel("Read-only block range map from the current sysfs snapshot. It does not show filesystem usage or file placement.")
-        note.setWordWrap(True); root.addWidget(note)
-        root.addWidget(LayoutBarWidget(parent_record, partitions, selected_name, self))
-        table = QTableWidget(len(partitions), 6)
-        table.setHorizontalHeaderLabels(["Device", "Partition", "Start Sector", "End Sector", "Size", "Major:Minor"])
-        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); table.verticalHeader().setVisible(False)
-        for row, part in enumerate(partitions):
-            vals = [
-                part.get("name", ""),
-                format_count(part.get("partition_number")),
-                format_count(part.get("start_sector")),
-                format_count(part.get("end_sector")),
-                format_bytes(part.get("size_bytes")),
-                part.get("major_minor", ""),
-            ]
-            for col, value in enumerate(vals): table.setItem(row, col, QTableWidgetItem(str(value)))
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        root.addWidget(table, 1)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close); buttons.rejected.connect(self.reject); root.addWidget(buttons)
-
-
 class DeviceDetailsDialog(QDialog):
     def __init__(self, owner, selected, by_name):
         super().__init__(owner)
@@ -415,6 +382,7 @@ class DeviceDetailsDialog(QDialog):
         root.setSpacing(10)
 
         self.tabs = QTabWidget()
+        self.tabs.addTab(self._build_layout_tab(), "Layout")
         self.tabs.addTab(self._build_mapping_tab(), "Mapping")
         self.signatures_tab = self._build_signatures_tab()
         self.signatures_index = self.tabs.addTab(self.signatures_tab, "Signatures")
@@ -424,6 +392,79 @@ class DeviceDetailsDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
+
+    def _build_layout_tab(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
+
+        parent_name = self.selected.get("parent_device")
+        if parent_name and parent_name in self.by_name:
+            parent_record = self.by_name[parent_name]
+            selected_name = self.selected.get("name")
+        else:
+            parent_record = self.selected
+            selected_name = None
+
+        partitions = [
+            record
+            for record in self.by_name.values()
+            if record.get("parent_device") == parent_record.get("name")
+            and record.get("start_sector") is not None
+        ]
+        partitions.sort(
+            key=lambda record: (
+                record.get("start_sector") if record.get("start_sector") is not None else 0,
+                _natural_key(record.get("name", "")),
+            )
+        )
+
+        header = QLabel(
+            f"<b>{parent_record.get('name','')}</b> &nbsp;·&nbsp; {parent_record.get('major_minor','')} &nbsp;·&nbsp; "
+            f"{format_bytes(parent_record.get('size_bytes'))} &nbsp;·&nbsp; {format_count(parent_record.get('size_sectors'))} sectors"
+        )
+        layout.addWidget(header)
+
+        note = QLabel(
+            "Read-only block range map from the current sysfs snapshot. "
+            "It does not show filesystem usage or file placement."
+        )
+        note.setWordWrap(True)
+        layout.addWidget(note)
+
+        if not partitions:
+            unavailable = QLabel(
+                "No partition objects with positional geometry are present in the current snapshot."
+            )
+            unavailable.setWordWrap(True)
+            layout.addWidget(unavailable)
+            layout.addStretch(1)
+            return page
+
+        layout.addWidget(LayoutBarWidget(parent_record, partitions, selected_name, page))
+
+        table = QTableWidget(len(partitions), 6)
+        table.setHorizontalHeaderLabels(
+            ["Device", "Partition", "Start Sector", "End Sector", "Size", "Major:Minor"]
+        )
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.verticalHeader().setVisible(False)
+        for row, part in enumerate(partitions):
+            values = [
+                part.get("name", ""),
+                format_count(part.get("partition_number")),
+                format_count(part.get("start_sector")),
+                format_count(part.get("end_sector")),
+                format_bytes(part.get("size_bytes")),
+                part.get("major_minor", ""),
+            ]
+            for col, value in enumerate(values):
+                table.setItem(row, col, QTableWidgetItem(str(value)))
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        layout.addWidget(table, 1)
+        return page
 
     def _build_mapping_tab(self):
         page = QWidget()
@@ -874,7 +915,6 @@ class BlockDevicesTab(QWidget):
     def _setup_ui(self):
         root = QVBoxLayout(self); root.setContentsMargins(12,12,12,12); root.setSpacing(10)
         top = QHBoxLayout(); self.stats_label = QLabel("Total Block Devices: 0"); f=self.stats_label.font(); f.setBold(True); f.setPointSize(max(f.pointSize(),11)); self.stats_label.setFont(f); top.addWidget(self.stats_label); top.addStretch(1)
-        self.layout_btn = QPushButton("Layout..."); self.layout_btn.clicked.connect(self.show_layout); top.addWidget(self.layout_btn)
         self.device_details_btn = QPushButton("Device Details..."); self.device_details_btn.clicked.connect(self.show_device_details); top.addWidget(self.device_details_btn)
         self.refresh_btn = QPushButton("Refresh"); self.refresh_btn.clicked.connect(self.refresh_devices); top.addWidget(self.refresh_btn)
         self.options_btn = QPushButton("Options..."); self.options_btn.clicked.connect(self.show_options); top.addWidget(self.options_btn)
@@ -1007,15 +1047,13 @@ class BlockDevicesTab(QWidget):
     def _show_metadata(self,record):
         self.clear_info()
         self.append_info("\n".join(_metadata_lines(record,self.acquired_at)))
+        self.info.moveCursor(QTextCursor.MoveOperation.Start)
+        self.info.verticalScrollBar().setValue(0)
 
     def _update_actions(self):
         r=self.current_record(); available=bool(r)
         # Unavailable specialist actions are hidden rather than shown disabled.
         self.device_details_btn.setVisible(available)
-        layout=False
-        if r:
-            layout=bool(r.get("partitions") or r.get("parent_device"))
-        self.layout_btn.setVisible(layout)
 
     def refresh_devices(self,initial=False):
         self.set_status("Refreshing block devices…"); QApplication.processEvents()
@@ -1027,19 +1065,6 @@ class BlockDevicesTab(QWidget):
         by_name={r.get("name"):r for r in result.records}
         for r in result.records:r["parent_record"]=by_name.get(r.get("parent_device"))
         self.snapshot=list(result.records);self.warnings=list(result.warnings);self.acquired_at=datetime.now().astimezone();self._render()
-
-    def show_layout(self):
-        record=self.current_record()
-        if not record:return
-        by_name={r.get("name"):r for r in self.snapshot}
-        if record.get("parent_device") and record.get("parent_device") in by_name:
-            parent=by_name[record.get("parent_device")];selected_name=record.get("name")
-        else:parent=record;selected_name=None
-        parts=[r for r in self.snapshot if r.get("parent_device")==parent.get("name") and r.get("start_sector") is not None]
-        parts.sort(key=lambda r:(r.get("start_sector") if r.get("start_sector") is not None else 0,_natural_key(r.get("name",""))))
-        if not parts:
-            QMessageBox.information(self,"Layout","No partition objects with positional geometry are present in the current snapshot.");return
-        LayoutDialog(self,parent,parts,selected_name).exec()
 
     def show_device_details(self):
         record=self.current_record()

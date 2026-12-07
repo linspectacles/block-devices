@@ -4,7 +4,7 @@
 
 Block Devices is a read-only Linux block-device topology, geometry, mapping and signature inspector. Normal inventory acquisition stays close to the kernel's sysfs block model, with deeper actions kept explicit.
 
-Current release: **0.0.20**
+Current release: **0.2.2**
 
 Repository: <https://github.com/linspectacles/block-devices>
 
@@ -31,8 +31,7 @@ The applet reports information available from its documented Linux sources. Data
 - Primary inventory from `/sys/class/block` and per-device sysfs attributes.
 - Partition start/end/offset/length information plus logical/physical block geometry, alignment and discard metadata where exposed.
 - Explicit parent/partition, holders and slaves relationships.
-- Read-only **Layout...** view using the current snapshot.
-- Selected-device **Device Details...** dialog with **Mapping** and **Signatures** tabs. Mapping uses the current snapshot; opening Signatures performs the explicit ordinary `libblkid` probe, which is never run by ordinary Refresh. If raw-device access is restricted, the Signatures tab can offer one explicit selected-device privileged retry through `pkexec` and `blkid -p`; privileged results use the LinSpectacles privilege provenance palette and collapse when the user leaves the Signatures tab.
+- Selected-device **Device Details...** dialog with **Layout**, **Mapping** and **Signatures** tabs. Layout uses the current snapshot and, for a selected partition, uses its parent block device as the layout context; Mapping uses the current snapshot; opening Signatures performs the explicit ordinary `libblkid` probe, which is never run by ordinary Refresh. If raw-device access is restricted, the Signatures tab can offer one explicit selected-device privileged retry through `pkexec` and `blkid -p`; privileged results use the LinSpectacles privilege provenance palette and collapse when the user leaves the Signatures tab.
 - Deeper Device Mapper and MD RAID metadata where exposed by the collected kernel interfaces.
 
 ## Data sources and acquisition
