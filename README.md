@@ -9,16 +9,16 @@ Current release: **0.2.2**
 Repository: <https://github.com/linspectacles/block-devices>
 
 <p align="center">
-  <a href="https://github.com/brunonlinespace/brunonlinespace/blob/main/linspectacles/block-devices.png">
+  <a href="https://github.com/linspectacles/linspectacles/blob/main/screenshots/applets/block-devices.png">
     <img
-      src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/linspectacles/block-devices.png"
+      src="https://raw.githubusercontent.com/linspectacles/linspectacles/main/screenshots/applets/block-devices.png"
       alt="Block Devices screenshot"
       width="900"
     >
   </a>
 </p>
 
-## What Block Devices is
+## Overview
 
 Block Devices answers a focused question: **what block devices exist, how are they related, and what geometry or signatures does the kernel/device interface report?**
 
@@ -40,13 +40,13 @@ The applet reports information available from its documented Linux sources. Data
 - `/sys/class/block/<device>/holders` and `/sys/class/block/<device>/slaves`.
 - `libblkid` only when the selected-device **Signatures** tab is opened. If ordinary raw-device access is restricted, an explicit one-shot privileged retry uses `pkexec` with `blkid -p` for that selected device only.
 
-The applet uses those sources according to the acquisition paths implemented in this release. Optional tools or privileged helpers only affect the views/actions that explicitly use them; they are not treated as silent substitutes for unrelated sources.
+The optional privileged retry applies only to the selected-device Signatures query; it does not elevate the ordinary block-device inventory.
 
 ## Interface
 
 Block Devices follows the LinSpectacles inventory + **Metadata Details** pattern where applicable: an acquired inventory remains separate from the details for the selected record, and search/filter controls operate on the data the applet has actually collected.
 
-The applet's **Options** surface provides the presentation/source/about controls implemented by this release, together with export controls where present in the source. Applet-specific actions remain explicit rather than being folded into background collection.
+**Options** provides **Appearance**, **Sources**, **Export**, and **About**.
 
 ## Read-only and scope boundaries
 
@@ -71,16 +71,14 @@ The supplied source is directly runnable on Linux. The Python-side requirements 
 
 Create a local virtual environment if you do not already have the required Python packages in the environment you want to use:
 
+The standalone launcher imports the `linspectacles_block_devices` package. If your extracted source folder has a different name (for example, `block-devices-main` after downloading from GitHub), rename it to `linspectacles_block_devices` first. Run the following commands from its parent directory:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install PyQt6
 python3 linspectacles_block_devices/standalone.py
 ```
-
-Linux commands, procfs/sysfs interfaces, system services, or optional helpers mentioned in **Data sources and acquisition** are applet-specific runtime inputs. Data that is unavailable, restricted, or not reported by those sources remains explicitly unavailable rather than being inferred.
-
-No RPM installation instructions are included in this README.
 
 ## LinSpectacles Hub
 
@@ -99,14 +97,14 @@ The applet source is contained in:
 ```text
 linspectacles_block_devices/
 ├── __init__.py
-├── standalone.py
-├── LICENSE
 ├── applet.json
+├── LICENSE
 ├── README.md
+├── standalone.py
 └── block_devices/
+    ├── _support.py
     ├── applet.py
     ├── block_devices.py
-    ├── _support.py
     └── icon.png
 ```
 
@@ -114,11 +112,9 @@ linspectacles_block_devices/
 
 ## Configuration
 
-Presentation and inspection preferences are persisted only through the settings mechanisms already implemented by the applet. Persisted UI state does not grant the applet permission to modify the inspected Linux subsystem.
+Block Devices saves Metadata Details visibility and layout, splitter sizes for each layout, column widths and visibility, and sorting.
 
-## Scope
-
-Block Devices is intentionally specialist. Related Linux information that belongs to another LinSpectacles subsystem remains outside this applet rather than being inferred or duplicated here.
+Persisted UI state does not grant the applet permission to modify the inspected Linux subsystem.
 
 ## License
 
@@ -128,6 +124,7 @@ GNU General Public License v3.0 or later. See [`LICENSE`](LICENSE).
 
 - LinSpectacles organisation: <https://github.com/linspectacles/>
 - LinSpectacles Hub: <https://github.com/linspectacles/linspectacles-hub>
+- LinSpectacles Fedora COPR: <https://copr.fedorainfracloud.org/coprs/brunonlinespace/linspectacles/>
 - Repository: <https://github.com/linspectacles/block-devices>
 - Issues: <https://github.com/linspectacles/block-devices/issues>
 
