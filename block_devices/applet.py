@@ -16,7 +16,7 @@ import subprocess
 
 APPLET_ID = "linspectacles-block-devices"
 APPLET_NAME = "Block Devices"
-APPLET_VERSION = "0.2.2"
+APPLET_VERSION = "0.2.3"
 APPLET_AUTHOR = "brunonlinespace"
 APPLET_EDITOR = "brunonlinespace"
 APPLET_PUBLISHER = "brunonlinespace"

@@ -4,7 +4,7 @@
 
 Block Devices is a read-only Linux block-device topology, geometry, mapping and signature inspector. Normal inventory acquisition stays close to the kernel's sysfs block model, with deeper actions kept explicit.
 
-Current release: **0.2.2**
+Current release: **0.2.3**
 
 Repository: <https://github.com/linspectacles/block-devices>
 
@@ -102,6 +102,7 @@ linspectacles_block_devices/
 ├── README.md
 ├── standalone.py
 └── block_devices/
+    ├── __init__.py
     ├── _support.py
     ├── applet.py
     ├── block_devices.py
